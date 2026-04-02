@@ -1,6 +1,6 @@
 # Spoopify - Spotify Acoustic Clustering
 
-A standard machine learning pipeline that takes ~600k Spotify tracks and groups them into clusters based *only* on how they sound. We explicitly hide stuff like genre, artist name, and track name from the model to see what natural acoustic groupings emerge.
+A standard machine learning pipeline that takes ~600k Spotify tracks and groups them into clusters based *only* on how they sound. We explicitly hide stuff like genre, artist name, and track name from the model to let the natural acoustic groupings emerge. Then, we visualize and explore those groupings using a custom Flask frontend!
 
 ## How to use this (Step-by-step workflow)
 
@@ -14,44 +14,49 @@ pip install -r requirements.txt
 
 ### Step 2: Get the dataset
 The dataset is too big to put on GitHub. 
-1. Go to kaggle: https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset
+1. Go to Kaggle: https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset
 2. Download `dataset.csv`
 3. Put it in the `data/` folder. So the path should look exactly like: `Spoopify/data/dataset.csv`.
 
 ### Step 3: Run the pipeline
-To run everything from start to finish, just run:
+To run everything from start to finish (cleaning data, K-Means clustering, generating charts), just run:
 ```bash
 python main.py
 ```
-*Note: Because the dataset has over a hundred thousand tracks, it might take a couple minutes to calculate the "elbow bend" to find the perfect number of clusters.*
+*Note: Because the dataset is massive, the algorithm automatically tests values between K=6 and K=15 to find the perfect mathematically optimal "sweet spot". It enforces a minimum of 6 so we get highly granular, useful sub-genres rather than just splitting the music loosely into "Quiet" vs "Loud".*
 
 **Want it to run faster?**
-If you already know how many clusters you want (let's say 7), tell the script to skip the search and just use 7. This takes less than 10 seconds:
+If you already know how many clusters you want (let's say 7), tell the script to skip the search and just use 7. This takes just a few seconds!
 ```bash
 python main.py --k 7
 ```
 
-### Step 4: Check your results
-Once the script finishes, look in the `outputs/` folder. You will find:
-1. `clustered_tracks.csv` - Your exact original data, but with a brand new `cluster` column added at the end.
-2. `pca_scatter.png` - A 2D scatter plot showing all the songs grouped together.
-3. `radar_chart.png` - A spider chart showing exactly *why* a cluster was formed (e.g. Cluster 2 has really high energy and tempo).
-4. `elbow_silhouette.png` - Only generated if you let the script search for K. Shows the math behind why it picked the number of clusters it did.
+### Step 4: Launch the Frontend Web App!
+Once the clustering is done running, you can explore the results interactively:
+```bash
+python frontend/app.py
+```
+Open a browser and go to `http://127.0.0.1:5000`. Here, you can:
+- Look at the generated radar charts and scatter plots.
+- **Search:** Search for a specific song or artist and see which cluster they got sorted into.
+- **Discover Similar:** Click a song to find 3 completely random songs from the *exact same* acoustic cluster.
+- **Browse:** Click a cluster pill button to endless-scroll randomly sampled music from that specific profile.
 
 ---
 
 ## What's happening inside
 
-The pipeline runs in 6 distinct phases (all separated out in the `src/` folder):
+The pipeline runs in 6 distinct phases (all separated out in the `src/` folder), plus a frontend app:
 
-| File | What it does |
+| File / Folder | What it does |
 |---|---|
-| `acquire.py` | Loads the CSV, drops missing values, gets rid of duplicate track IDs |
-| `features.py` | Extracts the 9 audio features we actually care about |
-| `preprocess.py` | Normalizes the features so things like BPM don't overpower 0-to-1 features |
-| `choose_k.py` | Tries different cluster sizes (K=2 through 15) to find the sweet spot |
-| `train.py` | Fits KMeans, assigns the labels, and translates the centroids back to human units |
-| `analyse.py` | Makes the charts and tries to automatically give each cluster a name |
+| `src/acquire.py` | Loads the CSV, drops missing values, gets rid of duplicate track IDs |
+| `src/features.py` | Extracts the 9 audio features we actually care about |
+| `src/preprocess.py` | Normalizes the features so things like BPM don't overpower 0-to-1 features using `StandardScaler` |
+| `src/choose_k.py` | Tries different cluster sizes (min K=6) and uses Silhouette Scores to mathematically nail the sweet spot |
+| `src/train.py` | Fits KMeans, assigns the labels, and translates the centroids back to human units |
+| `src/analyse.py` | Makes the radar and scatter charts and automatically gives each cluster a descriptor name |
+| `frontend/` | A lightweight vanilla Javascript & Flask web app to play with the clustered data |
 
 ## The Features We Used
 - `danceability`
