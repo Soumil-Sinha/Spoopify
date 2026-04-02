@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spoopify</title>
+    <!-- using montserrat because it looks clean and spotify uses it too -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- left sidebar, sort of like spotify has -->
+    <nav class="sidebar">
+        <h1 class="logo">Sp<span>oo</span>pify</h1>
+        <ul class="nav-links">
+            <li class="active" id="nav-charts">Visualizations</li>
+            <li id="nav-search">Discover Songs</li>
+        </ul>
+    </nav>
+
+    <!-- everything on the right side -->
+    <main class="main-view">
+
+        <!-- page 1: charts and graphs -->
+        <section id="view-charts" class="view-section active">
+            <header>
+                <h2>Acoustic Clustering Results</h2>
+                <p>These groups were formed based purely on the way the music sounds — no genre labels were used anywhere in the process.</p>
+            </header>
+
+            <div class="chart-grid">
+
+                <!-- the big scatter plot at the top -->
+                <div class="chart-card large-chart">
+                    <h3>PCA Scatter Plot</h3>
+                    <p>
+                        Each dot here is one song. The algorithm originally worked with 9 audio dimensions,
+                        which we can't draw on a flat screen, so PCA compresses it down to just 2 axes.
+                        Songs that sound alike end up close together.
+                    </p>
+                    <img src="/outputs/pca_scatter.png" alt="Cluster scatter plot">
+                </div>
+
+                <!-- the spider/radar chart - one per cluster -->
+                <div class="chart-card">
+                    <h3>Acoustic Fingerprints</h3>
+                    <p>
+                        Each spider chart is basically a personality profile for a cluster.
+                        A spike toward "energy" means those songs are loud and intense.
+                        A spike toward "acousticness" means they're quieter and more stripped back.
+                    </p>
+                    <img src="/outputs/radar_chart.png" alt="Radar chart per cluster">
+                </div>
+
+                <!-- elbow + silhouette chart -->
+                <div class="chart-card">
+                    <h3>How We Chose the Number of Groups</h3>
+                    <p>We didn't just guess — the code tested every K from 6 to 15 and scored each one:</p>
+                    <ul class="k-explanation">
+                        <li>
+                            <strong>Inertia (red line):</strong> measures how tightly packed the groups are.
+                            Lower is better but it always falls as K increases, so we look for the
+                            "elbow" — the point where the improvement stops being worth it.
+                        </li>
+                        <li>
+                            <strong>Silhouette Score (blue dashed line):</strong> scores how well-separated
+                            the groups actually are. Higher is better. We pick the K where this peaks.
+                        </li>
+                        <li>
+                            <strong>Orange dotted line:</strong> the K that scored best and got chosen automatically.
+                        </li>
+                    </ul>
+                    <img src="/outputs/elbow_silhouette.png" alt="K selection chart" onerror="this.style.display='none'">
+                </div>
+
+            </div>
+        </section>
+
+        <!-- page 2: song search + cluster browser -->
+        <section id="view-search" class="view-section hidden">
+            <header>
+                <h2>Discover Songs</h2>
+                <p>Look up any song or artist to see which cluster it landed in, then explore other tracks that sound just like it.</p>
+            </header>
+
+            <!-- toggle between search and browse mode -->
+            <div class="discover-tabs">
+                <button class="tab-btn active" id="tab-search-btn">Search Songs</button>
+                <button class="tab-btn" id="tab-cluster-btn">Browse by Cluster</button>
+            </div>
+
+            <!-- search panel -->
+            <div id="panel-search">
+                <div class="search-container">
+                    <input type="text" id="search-box" placeholder="Try typing an artist or song name...">
+                </div>
+                <div class="results-container" id="results-area">
+                    <div class="empty-state">Start typing to search through the dataset.</div>
+                </div>
+            </div>
+
+            <!-- cluster browser panel, hidden by default -->
+            <div id="panel-cluster" class="hidden">
+                <div class="cluster-browser" id="cluster-buttons">
+                    <!-- pill buttons get added here by main.js once the page loads -->
+                    <div class="empty-state">Loading...</div>
+                </div>
+                <div class="results-container" id="cluster-results-area">
+                    <div class="empty-state">Click a cluster above to see what's inside it.</div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+</div>
+
+<script src="/static/main.js"></script>
+</body>
+</html>
