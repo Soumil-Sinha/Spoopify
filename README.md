@@ -1,6 +1,6 @@
 # Spoopify - Spotify Acoustic Clustering
 
-A standard machine learning pipeline that takes ~600k Spotify tracks and groups them into clusters based *only* on how they sound. We explicitly hide stuff like genre, artist name, and track name from the model to let the natural acoustic groupings emerge. Then, we visualize and explore those groupings using a custom Flask frontend!
+A standard machine learning pipeline that takes over 114k Spotify tracks and groups them into clusters based *only* on how they sound. We explicitly hide stuff like genre, artist name, and track name from the model to let the natural acoustic groupings emerge. Then, we visualize and explore those groupings using a custom Flask frontend!
 
 ## How to use this (Step-by-step workflow)
 
@@ -19,7 +19,7 @@ The dataset is too big to put on GitHub.
 3. Put it in the `data/` folder. So the path should look exactly like: `Spoopify/data/dataset.csv`.
 
 ### Step 3: Run the pipeline
-To run everything from start to finish (cleaning data, K-Means clustering, generating charts), just run:
+To run everything from start to finish (cleaning data, Gaussian Mixture Modeling (GMM) clustering, generating charts), just run:
 ```bash
 python main.py
 ```
@@ -37,10 +37,9 @@ Once the clustering is done running, you can explore the results interactively:
 python frontend/app.py
 ```
 Open a browser and go to `http://127.0.0.1:5000`. Here, you can:
-- Look at the generated radar charts and scatter plots.
-- **Search:** Search for a specific song or artist and see which cluster they got sorted into.
-- **Discover Similar:** Click a song to find 3 completely random songs from the *exact same* acoustic cluster.
-- **Browse:** Click a cluster pill button to endless-scroll randomly sampled music from that specific profile.
+- **Search Globally & Contextually:** Search the entire dataset for a specific song/artist, OR drill down into a specific cluster and search only within that single acoustic profile.
+- **Discover Similar:** Click a song to find 3 completely random tracks from the *exact same* acoustic cluster.
+- **Browse by Cluster:** Use the inline dropdown menu to instantly select any of the 15 distinct acoustic clusters, then endless-scroll randomly sampled music from that specific profile.
 
 ---
 
@@ -50,7 +49,7 @@ The pipeline runs in 6 distinct phases (all separated out in the `src/` folder),
 
 | File / Folder | What it does |
 |---|---|
-| `src/acquire.py` | Loads the CSV, drops missing values, gets rid of duplicate track IDs |
+| `src/acquire.py` | Loads the CSV, drops missing values, and aggressively deduplicates by checking track names against artist names (purging 32,000+ hidden duplicates) |
 | `src/features.py` | Extracts the 9 audio features we actually care about |
 | `src/preprocess.py` | Normalizes the features so things like BPM don't overpower 0-to-1 features using `StandardScaler` |
 | `src/choose_k.py` | Tries different cluster sizes (min K=6) and uses BIC & AIC scores to mathematically nail the sweet spot |

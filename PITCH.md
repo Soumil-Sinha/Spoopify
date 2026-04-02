@@ -22,12 +22,12 @@ Before it even looks at the data, the system deliberately throws away the Track 
 9.  **Liveness**
 
 ## How it Works
-1.  **Data Ingestion & Cleaning:** The backend grabs the raw data, strips out missing entries and duplicate songs, and isolates the 9 specific acoustic columns.
+1.  **Data Ingestion & Cleaning:** The backend grabs the raw data, strips out missing entries, isolates the 9 specific acoustic columns, and runs an aggressive deep-deduplication check against `track_name` and `artist` pairs (removing over 32,000 hidden duplicate submissions).
 2.  **Standardization:** Because tempo can be measured at 180 BPM and acousticness is a metric from 0 to 1, the program standardizes the scales using an optimal `StandardScaler` so no single feature overpowers the others in Euclidean space.
 3.  **Automated K-Selection:** The program tests a range of cluster sizes (enforcing a minimum of K=6 to ensure high granularity) and uses **BIC (Bayesian Information Criterion)** and **AIC (Akaike Information Criterion)** to mathematically calculate the most natural, distinct number of groups.
 4.  **Gaussian Mixture Modeling (GMM):** Instead of assuming perfectly spherical clusters like K-Means, the algorithm uses advanced Gaussian probability models to seamlessly separate tracks into distinct sonic acoustic profiles.
 5.  **Acoustic Profiling:** The program reverse-engineers the mathematical centers of these groups to understand what they "sound" like, and exports radar charts showing the distinct "fingerprint" of each cluster.
-6.  **Interactive Frontend Discovery Engine:** A custom-built, lightweight web app (created in Flask and Vanilla JS) sits on top of the results. Users can instantly search the database, see the assigned cluster for any given song, and click "Discover Similar" to actively discover cross-genre tracks that share the exact same acoustic profiling. 
+6.  **Interactive Frontend Discovery Engine:** A custom-built, lightweight web app (created in Flask and Vanilla JS) sits on top of the results. Users can contextually search the database globally or across 15 specific acoustic clusters via an inline dropdown UI, see the assigned cluster for any given song, and click "Discover Similar" to actively discover cross-genre tracks that share the exact same acoustic profiling. 
 
 ## Why it Matters
 By performing genre-blind clustering, Spoopify proves that music can (and should) be categorized by its raw sonic anatomy rather than its marketing label. It's a foundational tool for building better transition-based DJ playlists, discovering cross-genre artists, and proving that the lines between different types of music are a lot blurrier than the industry suggests.
