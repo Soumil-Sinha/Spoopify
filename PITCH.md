@@ -24,8 +24,8 @@ Before it even looks at the data, the system deliberately throws away the Track 
 ## How it Works
 1.  **Data Ingestion & Cleaning:** The backend grabs the raw data, strips out missing entries and duplicate songs, and isolates the 9 specific acoustic columns.
 2.  **Standardization:** Because tempo can be measured at 180 BPM and acousticness is a metric from 0 to 1, the program standardizes the scales using an optimal `StandardScaler` so no single feature overpowers the others in Euclidean space.
-3.  **Automated K-Selection:** The program tests a range of cluster sizes (enforcing a minimum of K=6 to ensure high granularity) and uses the **Elbow Method** combined with the **Silhouette Score** to mathematically calculate the most natural, distinct number of groups.
-4.  **K-Means Clustering:** The algorithm separates tracks into distinct clusters where songs inside a group sound the most identical acoustically.
+3.  **Automated K-Selection:** The program tests a range of cluster sizes (enforcing a minimum of K=6 to ensure high granularity) and uses **BIC (Bayesian Information Criterion)** and **AIC (Akaike Information Criterion)** to mathematically calculate the most natural, distinct number of groups.
+4.  **Gaussian Mixture Modeling (GMM):** Instead of assuming perfectly spherical clusters like K-Means, the algorithm uses advanced Gaussian probability models to seamlessly separate tracks into distinct sonic acoustic profiles.
 5.  **Acoustic Profiling:** The program reverse-engineers the mathematical centers of these groups to understand what they "sound" like, and exports radar charts showing the distinct "fingerprint" of each cluster.
 6.  **Interactive Frontend Discovery Engine:** A custom-built, lightweight web app (created in Flask and Vanilla JS) sits on top of the results. Users can instantly search the database, see the assigned cluster for any given song, and click "Discover Similar" to actively discover cross-genre tracks that share the exact same acoustic profiling. 
 

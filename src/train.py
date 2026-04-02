@@ -1,88 +1,44 @@
-"""
-train.py - fits the actual KMeans model with the chosen K
-
-After finding the optimal K in the previous step, this module
-runs KMeans on the full dataset, assigns each track to a cluster,
-and then converts the centroids back to original units so we can
-actually interpret what each cluster "sounds like".
-"""
-
-import os
-import numpy as np
 import pandas as pd
-from sklearn.cluster import KMeans
+from sklearn.mixture import GaussianMixture
 
-from src.features import AUDIO_FEATURES
-
-
-def run_kmeans(tracks_df, scaled_data, scaler_obj, num_clusters, save_dir="outputs"):
+def run_gmm(tracks_df, scaled_data, scaler_obj, k):
     """
-    Fit KMeans clustering on the scaled audio features.
-    
-    What this does:
-    1. Runs kmeans with the specified number of clusters
-    2. Adds a 'cluster' column to the dataframe
-    3. Converts centroids back to interpretable units
-    4. Saves everything to a csv
-    
-    Parameters
-    ----------
-    tracks_df    : the original cleaned dataframe
-    scaled_data  : numpy array of scaled features (from DataScaler)
-    scaler_obj   : the DataScaler instance (needed to unscale centroids)
-    num_clusters : how many clusters to use
-    
-    Returns the dataframe with the new cluster column added.
+    Fits the final GMM model with the chosen number of clusters, 
+    tags every song with its cluster ID, and inverse-transforms 
+    the centroids back into readable formats (bpm, decibels, etc).
     """
-    
-    os.makedirs(save_dir, exist_ok=True)
     
     print("\n" + "=" * 55)
-    print(f"  PHASE 5: Training KMeans (K={num_clusters})")
+    print(f"  PHASE 5: Training Gaussian Mixture Model (K={k})")
     print("=" * 55)
     
-    # configure and fit the model
-    kmeans_model = KMeans(
-        n_clusters=num_clusters,
-        init="k-means++",
-        n_init=10,
-        random_state=42,
-    )
-    kmeans_model.fit(scaled_data)
+    gmm = GaussianMixture(n_components=k, covariance_type='diag', n_init=3, random_state=42)
+    cluster_labels = gmm.fit_predict(scaled_data)
     
-    # add cluster assignments to our dataframe
-    result_df = tracks_df.copy()
-    result_df["cluster"] = kmeans_model.labels_
+    # make a copy to avoid SettingWithCopyWarnings
+    tracks_df = tracks_df.copy()
+    tracks_df["cluster"] = cluster_labels
     
-    print(f"  KMeans converged after {kmeans_model.n_iter_} iterations")
+    # in GMM, the cluster centers are stored in .means_
+    raw_centroids = gmm.means_
     
-    # show how many tracks are in each cluster
-    print("\n  Cluster sizes:")
-    cluster_counts = result_df["cluster"].value_counts().sort_index()
-    for cluster_id, count in cluster_counts.items():
-        percentage = count / len(result_df) * 100
-        print(f"    Cluster {cluster_id}: {count:>7,} tracks ({percentage:.1f}%)")
+    # back to human-readable numbers (BPM instead of Z-scores)
+    original_scale_centroids = scaler_obj.unscale(raw_centroids)
     
-    # convert the centroids back to original feature units
-    # so we can actually understand what each cluster represents
-    raw_centroids = kmeans_model.cluster_centers_
-    readable_centroids = scaler_obj.unscale(raw_centroids)
+    # store it as a dataframe inside the dataframe's metadata
+    centroid_df = pd.DataFrame(original_scale_centroids, columns=scaler_obj.get_feature_names())
+    tracks_df.attrs["centroid_table"] = centroid_df
     
-    centroid_table = pd.DataFrame(readable_centroids, columns=AUDIO_FEATURES)
-    centroid_table.index.name = "cluster"
+    # save the cluster coordinates inside the scaler object so analyse.py can use them
+    scaler_obj.cluster_centers = original_scale_centroids
     
-    print("\n  Centroid profiles (in original units):")
-    print(centroid_table.round(3).to_string())
+    import os
+    os.makedirs("outputs", exist_ok=True)
+    out_path = os.path.join("outputs", "clustered_tracks.csv")
+    tracks_df.to_csv(out_path, index=False)
     
-    # save the annotated dataset
-    csv_path = os.path.join(save_dir, "clustered_tracks.csv")
-    result_df.to_csv(csv_path, index=False)
-    print(f"\n  Saved clustered tracks to {csv_path}")
+    print(f"  Assigned {len(tracks_df):,} tracks to {k} clusters")
+    print(f"  Saved clustered tracks to {out_path}")
     print("=" * 55 + "\n")
     
-    # stash some extra info on the dataframe for the analysis phase
-    result_df.attrs["model"] = kmeans_model
-    result_df.attrs["centroid_table"] = centroid_table
-    result_df.attrs["num_clusters"] = num_clusters
-    
-    return result_df
+    return tracks_df

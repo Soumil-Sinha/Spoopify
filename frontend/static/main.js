@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
     var tabSearchBtn    = document.getElementById("tab-search-btn");
     var tabClusterBtn   = document.getElementById("tab-cluster-btn");
+    var clusterWrapper  = document.getElementById("tab-cluster-wrapper");
+    var clusterMenu     = document.getElementById("cluster-dropdown-menu");
     var panelSearch     = document.getElementById("panel-search");
     var panelCluster    = document.getElementById("panel-cluster");
 
@@ -22,8 +24,8 @@ document.addEventListener("DOMContentLoaded", function() {
     var clusterPillBox  = document.getElementById("cluster-buttons");
     var clusterResults  = document.getElementById("cluster-results-area");
 
-    // small delay timer so we don't spam the server on every single keystroke
     var searchDelay;
+    var activeClusterId = null;
 
     // ---- sidebar tab switching ----
 
@@ -40,9 +42,8 @@ document.addEventListener("DOMContentLoaded", function() {
         pageSearch.classList.add("active");
         pageCharts.classList.remove("active");
 
-        // only load the cluster pills once - no point fetching them every time
-        if (clusterPillBox.dataset.ready !== "true") {
-            fetchAndBuildClusterPills();
+        if (clusterMenu.dataset.ready !== "true") {
+            fetchAndBuildClusterMenu();
         }
     });
 
@@ -54,57 +55,94 @@ document.addEventListener("DOMContentLoaded", function() {
         tabClusterBtn.classList.remove("active");
         panelSearch.classList.remove("hidden");
         panelCluster.classList.add("hidden");
+        clusterMenu.classList.add("hidden");
     });
 
-    tabClusterBtn.addEventListener("click", function() {
+    tabClusterBtn.addEventListener("click", function(e) {
+        e.stopPropagation();
         tabClusterBtn.classList.add("active");
         tabSearchBtn.classList.remove("active");
         panelCluster.classList.remove("hidden");
         panelSearch.classList.add("hidden");
+        clusterMenu.classList.toggle("hidden");
 
-        // same deal - only load once
-        if (clusterPillBox.dataset.ready !== "true") {
-            fetchAndBuildClusterPills();
+        if (clusterMenu.dataset.ready !== "true") {
+            fetchAndBuildClusterMenu();
         }
+    });
+
+    document.addEventListener("click", function() {
+        clusterMenu.classList.add("hidden");
     });
 
 
     // ---- the song search bar ----
-
     searchInput.addEventListener("input", function() {
         var typed = searchInput.value.trim();
 
-        // clear any pending search if the user is still typing
+        // clear any pending search 
         clearTimeout(searchDelay);
 
         if (typed.length === 0) {
-            searchResults.innerHTML = '<div class="empty-state">Start typing to search through the dataset.</div>';
+            if (tabSearchBtn.classList.contains("active")) {
+                searchResults.innerHTML = "";
+            } else {
+                if (activeClusterId !== null) {
+                    loadClusterTracks(activeClusterId);
+                } else {
+                    clusterResults.innerHTML = '<div class="empty-state">Pick a cluster from the dropdown above.</div>';
+                }
+            }
             return;
         }
 
-        // wait 300ms after they stop typing, then actually search
-        // avoids hammering flask with requests mid-word
+        // wait 300ms, then search contextually
         searchDelay = setTimeout(function() {
-            runSearch(typed);
+            var isClusterMode = tabClusterBtn.classList.contains("active");
+            var url = "/api/search?q=" + encodeURIComponent(typed);
+            
+            if (isClusterMode) {
+                if (activeClusterId === null) {
+                    clusterResults.innerHTML = '<div class="empty-state">Please select a cluster from the dropdown first to search within it.</div>';
+                    return;
+                }
+                url += "&cluster=" + encodeURIComponent(activeClusterId);
+            }
+
+            var targetDiv = isClusterMode ? clusterResults : searchResults;
+            targetDiv.innerHTML = '<div class="empty-state">Searching...</div>';
+
+            fetch(url)
+                .then(function(res) { return res.json(); })
+                .then(function(songList) {
+                    if (songList.length === 0) {
+                        var msg = isClusterMode ? 'Nothing found in this cluster.' : 'Nothing found for "' + typed + '".';
+                        targetDiv.innerHTML = '<div class="empty-state">' + msg + '</div>';
+                        return;
+                    }
+                    targetDiv.innerHTML = buildTrackListHTML(songList, !isClusterMode);
+                })
+                .catch(function(err) {
+                    console.log("search failed:", err);
+                    targetDiv.innerHTML = '<div class="empty-state" style="color:#e74c3c">Something went wrong.</div>';
+                });
         }, 300);
     });
 
-    function runSearch(term) {
-        searchResults.innerHTML = '<div class="empty-state">Searching...</div>';
+    function loadClusterTracks(cid) {
+        activeClusterId = cid;
+        clusterResults.innerHTML = '<div class="empty-state">Fetching songs from Cluster ' + cid + '...</div>';
 
-        fetch("/api/search?q=" + encodeURIComponent(term))
-            .then(function(res) { return res.json(); })
-            .then(function(songList) {
-                if (songList.length === 0) {
-                    searchResults.innerHTML = '<div class="empty-state">Nothing found for "' + term + '" - try a different spelling?</div>';
+        fetch("/api/cluster/" + cid + "?limit=10")
+            .then(function(r) { return r.json(); })
+            .then(function(tracks) {
+                if (tracks.length === 0) {
+                    clusterResults.innerHTML = '<div class="empty-state">This cluster seems to be empty.</div>';
                     return;
                 }
-                searchResults.innerHTML = buildTrackListHTML(songList, true);
+                clusterResults.innerHTML = buildTrackListHTML(tracks, false);
             })
-            .catch(function(err) {
-                console.log("search failed:", err);
-                searchResults.innerHTML = '<div class="empty-state" style="color:#e74c3c">Couldn\'t reach the server. Make sure Flask is running.</div>';
-            });
+            .catch(function(err) { console.log("cluster fetch failed:", err); });
     }
 
 
@@ -164,63 +202,55 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 
 
-    // ---- cluster browser ----
+    // ---- cluster dropdown inside the Browse by Cluster pill ----
 
-    function fetchAndBuildClusterPills() {
+    function fetchAndBuildClusterMenu() {
         fetch("/api/clusters")
             .then(function(res) { return res.json(); })
             .then(function(clusterList) {
                 if (clusterList.length === 0) {
-                    clusterPillBox.innerHTML = '<div class="empty-state">No clusters found in the data.</div>';
+                    clusterMenu.innerHTML = '<div class="cdrop-empty">No clusters found.</div>';
+                    clusterMenu.dataset.ready = "true";
                     return;
                 }
 
-                var pillHTML = "";
+                var html = "";
                 for (var i = 0; i < clusterList.length; i++) {
                     var c = clusterList[i];
-                    var countLabel = c.track_count.toLocaleString() + " tracks";
-                    pillHTML += '<button class="cluster-pill" data-cid="' + c.cluster_id + '">';
-                    pillHTML += 'Cluster ' + c.cluster_id;
-                    pillHTML += ' <span class="pill-count">(' + countLabel + ')</span>';
-                    pillHTML += '</button>';
+                    html += '<div class="cdrop-item" data-cid="' + c.cluster_id + '">';
+                    html += 'Cluster ' + c.cluster_id;
+                    html += ' <span class="cdrop-count">' + c.track_count.toLocaleString() + ' tracks</span>';
+                    html += '</div>';
                 }
+                clusterMenu.innerHTML = html;
+                clusterMenu.dataset.ready = "true";
 
-                clusterPillBox.innerHTML = pillHTML;
-                clusterPillBox.dataset.ready = "true";
+                // handle item clicks
+                clusterMenu.addEventListener("click", function(e) {
+                    var item = e.target.closest(".cdrop-item");
+                    if (!item) return;
 
-                // add click handlers to the pills now that they exist in the DOM
-                clusterPillBox.addEventListener("click", function(e) {
-                    var clickedPill = e.target.closest(".cluster-pill");
-                    if (!clickedPill) return;
+                    // mark selected
+                    clusterMenu.querySelectorAll(".cdrop-item").forEach(function(el) {
+                        el.classList.remove("active");
+                    });
+                    item.classList.add("active");
+                    clusterMenu.classList.add("hidden");  // close after picking
 
-                    // visually mark which one is selected
-                    var allPills = clusterPillBox.querySelectorAll(".cluster-pill");
-                    allPills.forEach(function(p) { p.classList.remove("active"); });
-                    clickedPill.classList.add("active");
-
-                    var chosenCluster = clickedPill.dataset.cid;
-                    clusterResults.innerHTML = '<div class="empty-state">Fetching songs from Cluster ' + chosenCluster + '...</div>';
-
-                    fetch("/api/cluster/" + chosenCluster + "?limit=10")
-                        .then(function(r) { return r.json(); })
-                        .then(function(tracks) {
-                            if (tracks.length === 0) {
-                                clusterResults.innerHTML = '<div class="empty-state">This cluster seems to be empty.</div>';
-                                return;
-                            }
-                            clusterResults.innerHTML = buildTrackListHTML(tracks, false);
-                        })
-                        .catch(function(err) {
-                            console.log("cluster fetch failed:", err);
-                        });
+                    var cid = item.dataset.cid;
+                    tabClusterBtn.childNodes[0].textContent = "Cluster " + cid + " ";
+                    
+                    // load the tracks using our new helper which also sets the active cluster
+                    loadClusterTracks(cid);
+                    
+                    // clear the search box so we start fresh
+                    searchInput.value = "";
                 });
             })
             .catch(function(err) {
-                console.log("couldn't get cluster list:", err);
-                clusterPillBox.innerHTML = '<div class="empty-state" style="color:#e74c3c">Failed to load clusters.</div>';
+                clusterMenu.innerHTML = '<div class="cdrop-empty" style="color:#e74c3c">Failed to load clusters.</div>';
             });
     }
-
 
     // ---- shared helper: builds the track card HTML ----
     // showSimilar is a boolean — true when we want the "discover similar" button

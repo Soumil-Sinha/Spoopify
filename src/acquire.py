@@ -59,18 +59,25 @@ def load_and_clean(filepath="data/dataset.csv"):
     removed_nulls = total_before - after_dropping_nulls
     print(f"\n  Removed {removed_nulls:,} rows that had missing audio values")
 
-    # also remove duplicate track ids if that column exists
-    # some tracks appear multiple times in different playlists
-    if "track_id" in raw_data.columns:
-        raw_data = raw_data.drop_duplicates(subset="track_id", keep="first")
+    # The dataset often has the exact same song saved under multiple different
+    # track_ids (due to different albums, genres, or geographical markets).
+    # To truly avoid duplicates, we drop rows that share the same track name AND artist.
+    if "track_name" in raw_data.columns and "artists" in raw_data.columns:
+        raw_data = raw_data.drop_duplicates(subset=["track_name", "artists"], keep="first")
         after_dedup = len(raw_data)
         removed_dupes = after_dropping_nulls - after_dedup
-        print(f"  Removed {removed_dupes:,} duplicate track entries")
+        print(f"  Removed {removed_dupes:,} duplicate duplicate songs (same name & artist)")
+    elif "track_id" in raw_data.columns:
+        # fallback string
+        raw_data = raw_data.drop_duplicates(subset=["track_id"], keep="first")
+        after_dedup = len(raw_data)
+        removed_dupes = after_dropping_nulls - after_dedup
+        print(f"  Removed {removed_dupes:,} duplicate track_ids")
     else:
         after_dedup = after_dropping_nulls
-        print("  Warning: no 'track_id' column found, skipping dedup")
+        print("  Warning: no track identifiers found, skipping dedup")
     
-    print(f"\n  Clean dataset size: {after_dedup:,} rows")
+    print(f"\n  Clean dataset size: {after_dedup:,} unique songs")
     print("=" * 55 + "\n")
     
     # reset the index since we dropped rows

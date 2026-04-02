@@ -55,25 +55,22 @@
                     <img src="/outputs/radar_chart.png" alt="Radar chart per cluster">
                 </div>
 
-                <!-- elbow + silhouette chart -->
+                <!-- BIC/AIC chart -->
                 <div class="chart-card">
                     <h3>How We Chose the Number of Groups</h3>
-                    <p>We didn't just guess — the code tested every K from 6 to 15 and scored each one:</p>
+                    <p>We didn't just guess — the code used Gaussian Mixture Models to test every K from 6 to 15 and scored each one:</p>
                     <ul class="k-explanation">
                         <li>
-                            <strong>Inertia (red line):</strong> measures how tightly packed the groups are.
-                            Lower is better but it always falls as K increases, so we look for the
-                            "elbow" — the point where the improvement stops being worth it.
+                            <strong>BIC Score (red line):</strong> Bayesian Information Criterion. It penalizes the model for adding too many clusters. We look for the lowest possible score.
                         </li>
                         <li>
-                            <strong>Silhouette Score (blue dashed line):</strong> scores how well-separated
-                            the groups actually are. Higher is better. We pick the K where this peaks.
+                            <strong>AIC Score (blue dashed line):</strong> Akaike Information Criterion. Similar to BIC, but less harsh on complexity. We also look for the lowest score here.
                         </li>
                         <li>
-                            <strong>Orange dotted line:</strong> the K that scored best and got chosen automatically.
+                            <strong>Orange dotted line:</strong> the mathematically optimal K where the model balances accuracy and simplicity.
                         </li>
                     </ul>
-                    <img src="/outputs/elbow_silhouette.png" alt="K selection chart" onerror="this.style.display='none'">
+                    <img src="/outputs/bic_aic_chart.png" alt="K selection chart" onerror="this.style.display='none'">
                 </div>
 
             </div>
@@ -86,30 +83,34 @@
                 <p>Look up any song or artist to see which cluster it landed in, then explore other tracks that sound just like it.</p>
             </header>
 
-            <!-- toggle between search and browse mode -->
+            <!-- tab strip: Search vs Browse by Cluster -->
             <div class="discover-tabs">
                 <button class="tab-btn active" id="tab-search-btn">Search Songs</button>
-                <button class="tab-btn" id="tab-cluster-btn">Browse by Cluster</button>
+
+                <!-- Browse by Cluster pill doubles as a dropdown -->
+                <div class="tab-cluster-wrapper" id="tab-cluster-wrapper">
+                    <button class="tab-btn" id="tab-cluster-btn">
+                        Browse by Cluster <span class="tab-arrow">&#9660;</span>
+                    </button>
+                    <!-- dropdown list gets injected here by JS -->
+                    <div class="cluster-dropdown-menu hidden" id="cluster-dropdown-menu"></div>
+                </div>
             </div>
 
-            <!-- search panel -->
+            <!-- shared search input -->
+            <div class="search-container">
+                <input type="text" id="search-box" placeholder="Try typing an artist or song name...">
+            </div>
+
+            <!-- search panel (global results) -->
             <div id="panel-search">
-                <div class="search-container">
-                    <input type="text" id="search-box" placeholder="Try typing an artist or song name...">
-                </div>
-                <div class="results-container" id="results-area">
-                    <div class="empty-state">Start typing to search through the dataset.</div>
-                </div>
+                <div class="results-container" id="results-area"></div>
             </div>
 
-            <!-- cluster browser panel, hidden by default -->
+            <!-- cluster results panel -->
             <div id="panel-cluster" class="hidden">
-                <div class="cluster-browser" id="cluster-buttons">
-                    <!-- pill buttons get added here by main.js once the page loads -->
-                    <div class="empty-state">Loading...</div>
-                </div>
                 <div class="results-container" id="cluster-results-area">
-                    <div class="empty-state">Click a cluster above to see what's inside it.</div>
+                    <div class="empty-state">Pick a cluster from the dropdown above.</div>
                 </div>
             </div>
 

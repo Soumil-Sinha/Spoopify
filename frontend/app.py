@@ -39,6 +39,7 @@ def homepage():
 def do_search():
     # grab whatever the user typed in the search box
     search_term = request.args.get("q", "").strip().lower()
+    cluster_filter = request.args.get("cluster", "")
 
     # return nothing if the query is blank or data didn't load
     if not search_term or song_data.empty:
@@ -48,8 +49,13 @@ def do_search():
     by_name   = song_data["track_name"].str.lower().str.contains(search_term, na=False)
     by_artist = song_data["artists"].str.lower().str.contains(search_term, na=False)
 
+    matches = song_data[by_name | by_artist]
+    
+    if cluster_filter != "":
+        matches = matches[matches["cluster"] == int(cluster_filter)]
+
     # limit to 50 results so we don't send a huge JSON blob back
-    matches = song_data[by_name | by_artist].head(50)
+    matches = matches.head(50)
     return jsonify(matches.to_dict(orient="records"))
 
 

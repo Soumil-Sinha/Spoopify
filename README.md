@@ -53,8 +53,8 @@ The pipeline runs in 6 distinct phases (all separated out in the `src/` folder),
 | `src/acquire.py` | Loads the CSV, drops missing values, gets rid of duplicate track IDs |
 | `src/features.py` | Extracts the 9 audio features we actually care about |
 | `src/preprocess.py` | Normalizes the features so things like BPM don't overpower 0-to-1 features using `StandardScaler` |
-| `src/choose_k.py` | Tries different cluster sizes (min K=6) and uses Silhouette Scores to mathematically nail the sweet spot |
-| `src/train.py` | Fits KMeans, assigns the labels, and translates the centroids back to human units |
+| `src/choose_k.py` | Tries different cluster sizes (min K=6) and uses BIC & AIC scores to mathematically nail the sweet spot |
+| `src/train.py` | Fits a Gaussian Mixture Model (GMM), assigns the labels, and translates the centroids back to human units |
 | `src/analyse.py` | Makes the radar and scatter charts and automatically gives each cluster a descriptor name |
 | `frontend/` | A lightweight vanilla Javascript & Flask web app to play with the clustered data |
 

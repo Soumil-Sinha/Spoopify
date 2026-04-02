@@ -23,7 +23,7 @@ from src.acquire    import load_and_clean
 from src.features   import pick_features
 from src.preprocess import DataScaler
 from src.choose_k   import evaluate_k_range
-from src.train      import run_kmeans
+from src.train      import run_gmm
 from src.analyse    import generate_analysis
 
 
@@ -85,7 +85,7 @@ def main():
         chosen_k = evaluate_k_range(data_for_k_search, min_k=6)
     
     # phase 5: train the actual model
-    tracks = run_kmeans(tracks, scaled, scaler, chosen_k)
+    tracks = run_gmm(tracks, scaled, scaler, chosen_k)
     
     # phase 6: visualize and interpret
     generate_analysis(tracks, scaled, scaler, chosen_k)
