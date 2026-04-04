@@ -7,10 +7,11 @@ import os
 import pandas as pd
 from flask import Flask, render_template, request, jsonify, send_from_directory
 
-app = Flask(__name__)
+base_dir = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, 
+            template_folder=os.path.join(base_dir, 'templates'),
+            static_folder=os.path.join(base_dir, 'static'))
 
-# figure out where the outputs folder is relative to this file
-base_dir = os.path.dirname(__file__)
 csv_file  = os.path.join(base_dir, "..", "outputs", "clustered_tracks.csv")
 
 # load the data once at startup rather than every request

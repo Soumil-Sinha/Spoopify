@@ -28,8 +28,8 @@ env/
 
 # Data and Outputs (to avoid large GitHub pushes)
 data/*.csv
-outputs/*.csv
-# except keep the sample dataset if it exists
+# We need to keep the clustered tracks in source control for Vercel
+# outputs/*.csv
 !data/sample*.csv
 
 # OS
